@@ -110,11 +110,19 @@ logMessage('Content script loaded - initializing with Session 10 architecture');
 // Bootstrap automation state on window SYNCHRONOUSLY so the function-block
 // renderer can see it before the async AutomationService finishes initialising.
 // Without this, the first JSONL block on a fresh page hits a race where
-// __mcpAutomationState is undefined, autoExecute reads as false, and the call
-// never fires until the user refreshes the tab.
+// __mcpAutomationState is undefined and the renderer can't decide whether to
+// auto-fire or wait for a Run click.
+//
+// Defaults MATCH the Zustand store defaults in stores/ui.store.ts:
+//   - autoExecute: false   → human clicks Run, the click is the consent
+//   - autoSubmit:  true    → after the click, paste result back automatically
+//   - autoInsert:  false   → user picks WHEN to insert the prompt
+//
+// If a user has explicitly enabled autoExecute in their stored prefs, respect
+// it. Otherwise default to the consent-architecture posture.
 (function bootstrapAutomationState() {
   const fallback = {
-    autoExecute: true,
+    autoExecute: false,
     autoSubmit: true,
     autoInsert: false,
     autoExecuteDelay: 2,
@@ -128,8 +136,11 @@ logMessage('Content script loaded - initializing with Session 10 architecture');
       const prefs = parsed?.state?.preferences;
       if (prefs) {
         (window as any).__mcpAutomationState = {
-          autoExecute: prefs.autoExecute !== false,
+          // Explicit true required to opt-in; anything else (undefined, false) → false
+          autoExecute: prefs.autoExecute === true,
+          // Default true; only explicit false turns it off
           autoSubmit: prefs.autoSubmit !== false,
+          // Default false; explicit true required to opt-in
           autoInsert: prefs.autoInsert === true,
           autoExecuteDelay: typeof prefs.autoExecuteDelay === 'number' ? prefs.autoExecuteDelay : 2,
           autoSubmitDelay: typeof prefs.autoSubmitDelay === 'number' ? prefs.autoSubmitDelay : 2,
