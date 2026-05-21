@@ -29,7 +29,9 @@ import {
   createCategoryHandler,
   deleteCategoryHandler,
   listServersHandler,
-  searchMessagesHandler   
+  searchMessagesHandler,
+  sendVoiceMessageHandler,
+  fetchImageHandler
 } from './tools/tools.js';
 import { Client, GatewayIntentBits } from "discord.js";
 import { info, error } from './logger.js';
@@ -355,9 +357,12 @@ export class StreamableHttpTransport implements MCPTransport {
                         const toolName = params.name;
                         const toolArgs = params.arguments || {};
                         
-                        // Check if Discord client is logged in for Discord API tools
-                        if (toolName !== 'discord_login' && 
-                            toolName.startsWith('discord_') && 
+                        // Check if Discord client is logged in for Discord API tools.
+                        // `discord_fetch_image` is exempt — it only fetches HTTPS URLs and
+                        // doesn't touch the Discord client.
+                        if (toolName !== 'discord_login' &&
+                            toolName !== 'discord_fetch_image' &&
+                            toolName.startsWith('discord_') &&
                             !this.toolContext!.client.isReady()) {
                             error(`Client not ready for tool ${toolName}, client state: ${JSON.stringify({
                                 isReady: this.toolContext!.client.isReady(),
@@ -515,7 +520,14 @@ export class StreamableHttpTransport implements MCPTransport {
                             case 'discord_search_messages':
                                 result = await searchMessagesHandler(toolArgs, this.toolContext!);
                                 break;
-                                
+                            case 'discord_send_voice':
+                                result = await sendVoiceMessageHandler(toolArgs, this.toolContext!);
+                                break;
+                            case 'discord_fetch_image':
+                                // No Discord client required — fetches any HTTPS image URL.
+                                result = await fetchImageHandler(toolArgs, this.toolContext!);
+                                break;
+
                             default:
                                 return res.status(400).json({
                                     jsonrpc: '2.0',

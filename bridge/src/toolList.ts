@@ -93,7 +93,7 @@ export const toolList = [
   },
   {
     name: "discord_get_forum_post",
-    description: "Retrieves details about a forum post including its messages",
+    description: "Retrieves details about a forum post including its messages. Each message includes attachments and structured embeds (with image/thumbnail/video URLs), plus a top-level image_refs[] array listing every viewable image/GIF URL in the thread. Call discord_fetch_image(url) on any image_ref entry to see it.",
     inputSchema: {
       type: "object",
       properties: {
@@ -141,7 +141,7 @@ export const toolList = [
   },
   {
     name: "discord_read_messages",
-    description: "Retrieves messages from a Discord text channel with a configurable limit",
+    description: "Retrieves messages from a Discord text channel. Each message includes full attachments (URL, content_type, dimensions) AND structured embeds (link previews, Tenor/Giphy GIFs, sticker images) — embed.image.url, embed.thumbnail.url, and embed.video.url surface the visual content. The response also includes a top-level image_refs[] array — a flat list of every viewable image/GIF URL in the batch, tagged by source (attachment | embed-image | embed-thumbnail | embed-video | sticker). To actually SEE any image, call discord_fetch_image(url) on a URL from image_refs — it returns the image bytes and the extension attaches it to your next message so you can perceive it visually.",
     inputSchema: {
       type: "object",
       properties: {
@@ -344,12 +344,12 @@ export const toolList = [
   },
   {
     name: "discord_fetch_image",
-    description: "Fetch an image from Discord CDN and return it as base64. Uses iterative scaling to fit within token limits.",
+    description: "Fetch an image from a URL (Discord CDN, Tenor, Giphy, any HTTPS image) and return it so the chat extension can attach it to your next message — that's how GPT/Gemini actually SEE the picture. Call this on any URL from a discord_read_messages image_refs entry, an attachment, or an embed image/thumbnail. Uses iterative width scaling for Discord CDN URLs to keep the bytes vision-friendly.",
     inputSchema: {
       type: "object",
       properties: {
-        url: { type: "string", description: "The Discord CDN image URL (from message attachments)" },
-        maxSizeKB: { type: "number", description: "Max size in KB (default 50)", default: 50 }
+        url: { type: "string", description: "The image URL — Discord CDN, Tenor (.gif/.mp4), Giphy, or any HTTPS image" },
+        maxSizeKB: { type: "number", description: "Max size in KB before further scaling (default 800)", default: 800 }
       },
       required: ["url"]
     }

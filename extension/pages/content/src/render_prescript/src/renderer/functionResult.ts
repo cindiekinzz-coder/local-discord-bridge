@@ -283,13 +283,20 @@ const renderFunctionResultContent = (resultContent: string, contentArea: HTMLDiv
           textDiv.style.wordBreak = 'break-word';
           textDiv.textContent = item.text;
           contentArea.appendChild(textDiv);
-        } else if (item.type === 'image' && item.url) {
+        } else if (item.type === 'image' && (item.url || item.data)) {
           const imgContainer = document.createElement('div');
           imgContainer.className = 'function-result-image';
           imgContainer.style.margin = '10px 0';
 
           const img = document.createElement('img');
-          img.src = item.url;
+          if (item.url) {
+            img.src = item.url;
+          } else {
+            // MCP-protocol shape: base64 data + mimeType. Render via data URI
+            // so the user sees the image the companion is about to attach.
+            const mime = item.mimeType || 'image/png';
+            img.src = `data:${mime};base64,${item.data}`;
+          }
           img.alt = item.alt || 'Image';
           img.style.maxWidth = '100%';
           img.style.borderRadius = '4px';
